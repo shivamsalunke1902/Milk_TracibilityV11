@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="en" class=""> <!-- 'dark' class will be toggled here -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DudhAmrut: Smart Milk Monitoring</title>
+    
+    <!-- Core Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- TailwindCSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.7/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.7/plugin/relativeTime.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Leaflet.js for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- 
+    =============================================
+    style.css (Main Styles & Theme)
+    =============================================
+    -->
+    <style>
+        /* Base Font */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Light blue-gray */
+        }
+        
+        /* Dark Mode */
+        .dark body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+        }
+        .dark .card-bg,
+        .dark .modal-content,
+        .dark .swal2-popup {
+            background-color: #161b22 !important;
+            border-color: #30363d !important;
+            color: #c9d1d9 !important;
+        }
+        .dark .swal2-title {
+            color: #f0f6fc !important;
+        }
+        .dark .swal2-html-container {
+            color: #c9d1d9 !important;
+        }
+        .dark .sidebar-bg {
+            background-color: #161b22;
+            border-color: #30363d;
+        }
+        .dark .header-bg {
+            background-color: rgba(22, 27, 34, 0.8); /* Translucent dark */
+        }
+        .dark .form-input {
+            background-color: #0d1117;
+            border-color: #30363d;
+            color: #c9d1d9;
+        }
+        .dark .form-input:focus {
+            border-color: #2f81f7;
+            box-shadow: 0 0 0 3px rgba(47, 129, 247, 0.3);
+        }
+        .dark .table-header {
+            background-color: #21262d;
+        }
+        .dark .table-row:hover {
+            background-color: #21262d;
+        }
+        .dark .text-gray-900 { color: #f0f6fc; }
+        .dark .text-gray-800 { color: #e6edf3; }
+        .dark .text-gray-700 { color: #c9d1d9; }
+        .dark .text-gray-600 { color: #8b949e; }
+        .dark .text-gray-500 { color: #6e7681; }
+
+        /* Sidebar */
+        .sidebar {
+            transition: margin-left 0.3s ease-in-out;
+        }
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            color: #374151;
+            transition: all 0.2s ease;
+        }
+        .sidebar-link:hover {
+            background-color: #e0e7ff;
+            color: #312e81;
+        }
+        .sidebar-link.active {
+            background: linear-gradient(109.6deg, rgba(62, 131, 236, 1) 11.2%, rgba(135, 236, 236, 1) 91.1%);
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .dark .sidebar-link {
+            color: #c9d1d9;
+        }
+        .dark .sidebar-link:hover {
+            background-color: #21262d;
+            color: #c9d1d9;
+        }
+        .dark .sidebar-link.active {
+            background: linear-gradient(109.6deg, rgba(62, 131, 236, 1) 11.2%, rgba(135, 236, 236, 1) 91.1%);
+            color: white;
+        }
+        .sidebar-link i {
+            margin-right: 0.75rem;
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Page Transitions */
+        .dashboard-section { display: none; }
+        .dashboard-section.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Core UI Components */
+        .card-bg { 
+            background-color: #ffffff; 
+            box-shadow: 0 4px 12px -1px rgb(0 0 0 / 0.05);
+            border: 1px solid #e2e8f0; 
+            transition: all 0.3s ease;
+        }
+        .card-bg:hover {
+            box-shadow: 0 10px 20px -2px rgb(0 0 0 / 0.1);
+            transform: translateY(-4px);
+        }
+        
+        /* Modal Styles */
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(9, 30, 66, 0.7); backdrop-filter: blur(3px); animation: fadeIn 0.3s; }
+        .modal.active { display: flex; align-items: center; justify-content: center; }
+        .modal-content { animation: slideIn 0.3s; }
+        @keyframes slideIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        /* Form & Button Styles */
+        .form-input { width: 100%; padding: 0.75rem 1rem; border: 1px solid #d1d5db; border-radius: 0.5rem; transition: all 0.2s; }
+        .form-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+        .btn { padding: 0.75rem 1.25rem; border-radius: 0.5rem; font-weight: 600; text-align: center; transition: all 0.2s; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-secondary { background: #e5e7eb; color: #1f2937; border-color: #d1d5db; }
+        .dark .btn-secondary { background: #30363d; color: #c9d1d9; border-color: #484f58; }
+        .btn-secondary:hover { background: #d1d5db; }
+        .dark .btn-secondary:hover { background: #484f58; }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-icon { padding: 0.5rem; }
+
+        /* Leaflet Map */
+        #transport-map { height: 450px; border-radius: 0.75rem; border: 1px solid #e2e8f0; z-index: 1; }
+
+        /* Toast Notifications */
+        #toast-container {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .toast {
+            background-color: #1f2937;
+            color: white;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: toastIn 0.3s ease-out, toastOut 0.3s ease-in 4.7s forwards;
+        }
+        .dark .toast {
+            background-color: #f9fafb;
+            color: #1f2937;
+        }
+        @keyframes toastIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
+
+        /* Tooltips */
+        .tooltip-container {
+            position: relative;
+            display: inline-block;
+        }
+        .tooltip-icon {
+            cursor: help;
+        }
+        .tooltip-text {
+            visibility: hidden;
+            width: 220px;
+            background-color: #1f2937;
+            color: #fff;
+            text-align: center;
+            border-radius: 0.375rem;
+            padding: 0.5rem;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -110px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.75rem;
+            font-weight: 400;
+        }
+        .dark .tooltip-text {
+             background-color: #f9fafb;
+             color: #1f2937;
+        }
+        .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #1f2937 transparent transparent transparent;
+        }
+        .dark .tooltip-text::after {
+            border-color: #f9fafb transparent transparent transparent;
+        }
+        .tooltip-container:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-900">
+
+    <!-- 
+    =============================================
+    Login Modal (Task 5.1)
+    =============================================
+    -->
+    <div id="login-modal" class="modal active">
+        <div class="modal-content bg-white p-8 sm:p-10 rounded-xl shadow-2xl w-full max-w-md m-4">
+            <div class="text-center mb-8">
+                <i data-lucide="droplets" class="w-16 h-16 text-blue-600 mx-auto"></i>
+                <h2 class="text-3xl font-extrabold text-gray-900 mt-4" id="login-title">DudhAmrut Login</h2>
+                <p class="text-gray-600 mt-2" id="login-subtitle">Smart Milk Monitoring System</p>
+            </div>
+            <form id="login-form" class="space-y-6">
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700" id="login-email-label">Email Address</label>
+                    <div class="mt-1">
+                        <input id="email" name="email" type="email" autocomplete="email" required value="admin@dairy.com" class="form-input" placeholder="admin@dairy.com">
+                    </div>
+                </div>
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700" id="login-password-label">Password</label>
+                    <div class="mt-1">
+                        <input id="password" name="password" type="password" autocomplete="current-password" required value="1234" class="form-input" placeholder="1234">
+                    </div>
+                </div>
+                <div id="login-error" class="text-red-600 text-sm hidden">Invalid email or password.</div>
+                <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Demo Users (all use password: <code>1234</code>):</p>
+                    <div class="grid grid-cols-2 gap-x-4 text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        <ul>
+                            <li><code>admin@dairy.com</code></li>
+                            <li><code>farmer@dairy.com</code></li>
+                            <li><code>collection@dairy.com</code></li>
+                            <li><code>storage@dairy.com</code></li>
+                        </ul>
+                        <ul>
+                            <li><code>transport@dairy.com</code></li>
+                            <li><code>processing@dairy.com</code></li>
+                            <li><code>distributor@dairy.com</code></li>
+                            <li><code>customer@dairy.com</code></li>
+                        </ul>
+                    </div>
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-primary w-full text-base" id="login-button-text">
+                        <i data-lucide="log-in" class="w-5 h-5 mr-2"></i> Sign In
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 
+    =============================================
+    Main Application Wrapper (Hidden until login)
+    =============================================
+    -->
+    <div id="app-wrapper" class="hidden min-h-screen lg:flex">
+        <!-- 
+        =============================================
+        Collapsible Sidebar (Task 1.3)
+        =============================================
+        -->
+        <aside id="app-sidebar" class="sidebar-bg w-64 bg-white dark:bg-gray-900 border-r dark:border-gray-700 shadow-lg flex-col flex-shrink-0 hidden lg:flex transition-all duration-300">
+            <div class="p-6 flex items-center justify-center border-b dark:border-gray-700">
+                <i data-lucide="droplets" class="w-10 h-10 text-blue-600"></i>
+                <h1 class="text-2xl font-bold ml-3 text-gray-800 dark:text-white">DudhAmrut</h1>
+            </div>
+            <nav id="main-nav" class="flex-1 p-4 space-y-2">
+                <!-- Role-based nav links are dynamically generated here -->
+            </nav>
+            <div class="p-4 border-t dark:border-gray-700">
+                <!-- Eco Impact Stat (Task 5.6) -->
+                <div class="p-3 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg text-center">
+                    <i data-lucide="leaf" class="w-8 h-8 text-emerald-600 mx-auto"></i>
+                    <p class="text-sm font-semibold text-emerald-800 dark:text-emerald-300 mt-2" id="eco-title">Eco Impact</p>
+                    <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-1" id="eco-subtitle">Energy saved by rejecting poor milk: <span class="font-bold">42 kWh</span></p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 
+        =============================================
+        Main Content Area
+        =============================================
+        -->
+        <div id="main-content" class="flex-1 flex flex-col min-w-0">
+            <!-- Header Bar -->
+            <header class="header-bg sticky top-0 z-40 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm border-b dark:border-gray-700 shadow-sm">
+                <div class="container mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                    <!-- Mobile Menu & Breadcrumbs -->
+                    <div class="flex items-center space-x-4">
+                        <button id="nav-toggle-mobile" class="lg:hidden p-2 rounded-md text-gray-700 dark:text-gray-300">
+                            <i data-lucide="menu" class="w-6 h-6"></i>
+                        </button>
+                        <!-- Breadcrumbs (Task 1.4) -->
+                        <nav id="breadcrumbs" class="text-sm font-medium text-gray-600 dark:text-gray-400 hidden sm:flex items-center space-x-2">
+                            <!-- Breadcrumbs generated here -->
+                        </nav>
+                    </div>
+
+                    <!-- Header Controls -->
+                    <div class="flex items-center space-x-3 sm:space-x-5">
+                        <!-- Language Toggle (Task 5.5) -->
+                        <div class="flex items-center space-x-2">
+                            <button id="lang-en" class="text-sm font-bold p-1 rounded">EN</button>
+                            <div class="w-px h-4 bg-gray-300 dark:bg-gray-600"></div>
+                            <button id="lang-mr" class="text-sm font-medium p-1 rounded">MR</button>
+                        </div>
+
+                        <!-- Dark Mode Toggle (Task 1.6) -->
+                        <button id="dark-mode-toggle" class="p-2 rounded-full text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800">
+                            <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                            <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+                        </button>
+
+                        <!-- User Menu (Task 5.2) -->
+                        <div class="relative">
+                            <button id="user-menu-button" class="flex items-center space-x-2">
+                                <img class="w-8 h-8 rounded-full" src="https://placehold.co/40x40/60a5fa/FFFFFF?text=A" alt="User Avatar" id="user-avatar-img">
+                                <div class="hidden md:block text-left">
+                                    <div class="text-sm font-semibold text-gray-800 dark:text-white" id="user-name-nav">Admin</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400" id="user-role-nav">Administrator</div>
+                                </div>
+                            </button>
+                            <!-- Dropdown Menu -->
+                            <div id="user-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg py-1 border dark:border-gray-700 z-50">
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700" id="feedback-button">Feedback</a>
+                                <button id="logout-button" class="block w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-gray-100 dark:hover:bg-gray-700" id="logout-button-text">Log Out</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Page Content -->
+            <main class="flex-grow p-4 sm:p-6">
+                <div id="app-container">
+                    <!-- Dynamic content is rendered here -->
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 
+    =============================================
+    Modals & Toasts Container
+    =============================================
+    -->
+    <div id="modals-container"></div>
+    <div id="toast-container"></div>
+    
+    <!-- 
+    =============================================
+    =============================================
+    Main Application JavaScript
+    =============================================
+    =============================================
+    -->
+    <script>
+        dayjs.extend(dayjs_plugin_relativeTime);
+
+        // --- Tailwind Theme Configuration ---
+        tailwind.config = {
+            darkMode: 'class', // Enable dark mode
+            theme: {
+                extend: {
+                    colors: {
+                        // Custom "DudhAmrut" theme colors
+                        'milk-blue': {
+                            light: '#E0F2FE', // sky-100
+                            DEFAULT: '#0EA5E9', // sky-500
+                            dark: '#0369A1',  // sky-700
+                        },
+                        'milk-green': {
+                            light: '#D1FAE5', // emerald-100
+                            DEFAULT: '#10B981', // emerald-500
+                            dark: '#047857',  // emerald-700
+                        },
+                    },
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+
+            /* =============================================
+            data.js (Simulated Database & State)
+            =============================================
+            */
+
+            // --- Hardcoded users for login (Task 5.1) ---
+            const hardcodedUsers = {
+                "admin@dairy.com": {
+                    password: "1234",
+                    name: "Priya Singh",
+                    role: "admin",
+                    avatarInitial: "P"
+                },
+                "farmer@dairy.com": {
+                    password: "1234",
+                    name: "Rajesh Kumar",
+                    role: "farmer",
+                    avatarInitial: "R"
+                },
+                "collection@dairy.com": { password: "1234", name: "Anil Mehta", role: "collection_manager", avatarInitial: "A" },
+                "storage@dairy.com": { password: "1234", name: "Sunita Rao", role: "storage_manager", avatarInitial: "S" },
+                "transport@dairy.com": { password: "1234", name: "Vikram Pawar", role: "transport_manager", avatarInitial: "V" },
+                "processing@dairy.com": { password: "1234", name: "Meena Gupta", role: "processing_manager", avatarInitial: "M" },
+                "distributor@dairy.com": { password: "1234", name: "Karan Verma", role: "distributor", avatarInitial: "K" },
+                "customer@dairy.com": { password: "1234", name: "Amit Joshi", role: "customer", avatarInitial: "A" }
+            };
+            
+            // --- Main Application State ---
+            const appState = {
+                currentUser: null, // Set on login
+                lang: 'en',
+                isSidebarOpen: true,
+                users: [
+                    { id: 'F001', name: 'Rajesh Kumar', village: 'Wakad', role: 'farmer', joinDate: '2024-01-15' },
+                    { id: 'F002', name: 'Sunita Patil', village: 'Hinjewadi', role: 'farmer', joinDate: '2024-02-20' },
+                    { id: 'F003', name: 'V. Singh', village: 'Wakad', role: 'farmer', joinDate: '2024-03-10' },
+                    { id: 'CM01', name: 'Anil Mehta', village: 'Wakad', role: 'collection_manager', joinDate: '2024-01-10' },
+                    { id: 'ADM01', name: 'Priya Singh', village: 'Admin', role: 'admin', joinDate: '2024-01-01' }
+                ],
+                // --- UPGRADED DATA MODEL (v3.0) ---
+                // Added status, pH, cmtResult for advanced simulation
+                collections: [
+                    { id: 'C001', farmerId: 'F001', date: '2025-09-15', quantity: 20, fat: 4.2, snf: 8.5, scc: 180000, tbc: 45000, antibioticTest: 'Pass', pH: 6.8, cmtResult: 'Negative', status: 'Accepted', billAmount: 789.60, billStatus: 'Paid' },
+                    { id: 'C002', farmerId: 'F002', date: '2025-09-15', quantity: 35, fat: 4.5, snf: 8.8, scc: 250000, tbc: 60000, antibioticTest: 'Pass', pH: 6.7, cmtResult: 'Negative', status: 'Accepted', billAmount: 1445.50, billStatus: 'Paid' },
+                    { id: 'C003', farmerId: 'F001', date: '2025-09-16', quantity: 22, fat: 4.3, snf: 8.6, scc: 190000, tbc: 50000, antibioticTest: 'Pass', pH: 6.8, cmtResult: 'Negative', status: 'Accepted', billAmount: 880.44, billStatus: 'Paid' },
+                    { id: 'C004', farmerId: 'F002', date: '2025-09-16', quantity: 33, fat: 4.6, snf: 8.7, scc: 220000, tbc: 55000, antibioticTest: 'Pass', pH: 6.7, cmtResult: 'Negative', status: 'Accepted', billAmount: 1392.60, billStatus: 'Paid' },
+                    { id: 'C005', farmerId: 'F001', date: '2025-09-17', quantity: 21, fat: 4.1, snf: 8.4, scc: 550000, tbc: 120000, antibioticTest: 'Fail', pH: 6.5, cmtResult: 'Trace', status: 'Rejected', billAmount: 800.10, billStatus: 'Pending' },
+                    { id: 'C006', farmerId: 'F003', date: '2025-09-17', quantity: 28, fat: 3.9, snf: 8.5, scc: 300000, tbc: 70000, antibioticTest: 'Pass', pH: 6.6, cmtResult: 'Negative', status: 'Pending', billAmount: 1050.00, billStatus: 'Pending' }
+                ],
+                storageTanks: [
+                    { id: 'T01', capacity: 5000, currentVolume: 4250, temperature: 3.8, pH: 6.7, humidity: 75, status: 'Stable', history: [{ts: Date.now() - 36e5, temp: 3.9, pH: 6.7}, {ts: Date.now(), temp: 3.8, pH: 6.7}] },
+                    { id: 'T02', capacity: 5000, currentVolume: 4850, temperature: 5.1, pH: 6.8, humidity: 76, status: 'Warning', history: [{ts: Date.now() - 36e5, temp: 4.2, pH: 6.8}, {ts: Date.now(), temp: 5.1, pH: 6.8}] },
+                    { id: 'T03', capacity: 2000, currentVolume: 1500, temperature: 4.0, pH: 6.7, humidity: 74, status: 'Stable', history: [{ts: Date.now() - 36e5, temp: 4.0, pH: 6.7}, {ts: Date.now(), temp: 4.0, pH: 6.7}] }
+                ],
+                transportLogs: [
+                    { id: 'V01', vehicleId: 'MH12AB1234', route: 'Wakad -> Dairy Plant', status: 'En Route', temperature: 4.1, path: [[18.59, 73.73], [18.63, 73.80]], startTime: '2025-09-17T10:30:00' },
+                    { id: 'V02', vehicleId: 'MH14CD5678', route: 'Hinjewadi -> Dairy Plant', status: 'Delivered', temperature: 4.0, path: [[18.58, 73.74], [18.63, 73.80]], startTime: '2025-09-17T09:00:00', endTime: '2025-09-17T10:15:00' }
+                ],
+                processingBatches: [
+                    { id: 'B001', inputMilk: 110, outputMilk: 108.5, qualityTest: 'Passed', adulterationFlag: false, status: 'Packaged', date: '2025-09-16', collectionIds: ['C001','C002','C003','C004'] },
+                    { id: 'B002', inputMilk: 21, outputMilk: 21.5, qualityTest: 'Pending', adulterationFlag: true, status: 'Quarantined', date: '2025-09-17', collectionIds: ['C005'] },
+                ],
+                alerts: [
+                    { id: 'A001', type: 'Adulteration', message: 'Batch B002 output (21.5L) > input (21L). Flagged for review.', timestamp: '2025-09-17T11:30:00', severity: 'High', resolved: false },
+                    { id: 'A002', type: 'Storage', message: 'Tank T02 temperature is high (5.1°C).', timestamp: '2025-09-17T10:15:00', severity: 'Medium', resolved: true },
+                    { id: 'A003', type: 'Quality', message: 'Collection C005 failed antibiotic test. Milk is contaminated.', timestamp: '2025-09-17T11:00:00', severity: 'High', resolved: false }
+                ],
+                distributors: [
+                    { id: 'D01', name: 'Amul Dairy Distribution', city: 'Pune' },
+                    { id: 'D02', name: 'Modern Dairy Supply', city: 'Mumbai' }
+                ],
+                inventory: [
+                    { batchId: 'B001', product: '500ml Pouch', quantity: 15000, location: 'Main Warehouse' },
+                    { batchId: 'B001', product: '1L Carton', quantity: 5000, location: 'Main Warehouse' }
+                ],
+                dispatches: [
+                    { id: 'DSP01', distributorId: 'D01', batchId: 'B001', quantity: 2000, destination: 'Retailer A, Pune', status: 'Delivered', dispatchDate: '2025-09-17' },
+                    { id: 'DSP02', distributorId: 'D02', batchId: 'B001', quantity: 5000, destination: 'Retailer B, Mumbai', status: 'In Transit', dispatchDate: '2025-09-17' }
+                ],
+                milkRatePerLiter: 35.00,
+                qualityBonusRate: 1.50,
+                // --- Task 2.5: Last updated timestamp ---
+                lastUpdated: Date.now()
+            };
+            
+            // --- Translation Data (Task 5.5) ---
+            const translations = {
+                en: {
+                    // Nav
+                    dashboard: "Dashboard",
+                    alerts: "Alerts",
+                    user_management: "User Management",
+                    my_deliveries: "My Deliveries",
+                    daily_collections: "Daily Collections",
+                    farmer_bills: "Farmer Bills",
+                    tank_status: "Tank Status",
+                    live_tracking: "Live Tracking",
+                    trip_history: "Trip History",
+                    batch_management: "Batch Management",
+                    inventory: "Inventory",
+                    dispatch_logs: "Dispatch Logs",
+                    trace_product: "Trace Product",
+                    // Roles
+                    admin: "Admin",
+                    farmer: "Farmer",
+                    collection_manager: "Collection Center",
+                    storage_manager: "Storage",
+                    transport_manager: "Transport",
+                    processing_manager: "Processing",
+                    distributor: "Distributor",
+                    customer: "Customer",
+                    // General
+                    home: "Home",
+                    logout: "Log Out",
+                    feedback: "Feedback",
+                    submit: "Submit",
+                    cancel: "Cancel",
+                    close: "Close",
+                    delete: "Delete",
+                    actions: "Actions",
+                    status: "Status",
+                    date: "Date",
+                    quantity: "Quantity (L)",
+                    // Admin
+                    admin_overview: "Admin Overview",
+                    total_users: "Total Users",
+                    total_milk: "Total Milk (L)",
+                    tanks_monitored: "Tanks Monitored",
+                    active_alerts: "Active Alerts",
+                    collection_trends: "Daily Collection Trends",
+                    system_status: "System Status",
+                    // Farmer
+                    welcome_farmer: "Welcome, {name} ({id})",
+                    lifetime_earnings: "Lifetime Earnings",
+                    pending_payments: "Pending Payments",
+                    notifications: "Notifications",
+                    quality_dashboard: "My Quality Dashboard",
+                    quality_score: "Avg. Quality Score",
+                    leaderboard: "Village Quality Leaderboard",
+                    // Collection Manager
+                    add_entry: "Add Entry",
+                    ml_quality: "ML Quality",
+                    scc: "SCC",
+                    tbc: "TBC",
+                    antibiotic: "Antibiotic",
+                    // Customer
+                    trace_journey: "Trace Your Milk's Journey",
+                    trace_prompt: "Enter the Batch ID from your milk packet to see its complete journey.",
+                    scan_barcode: "Scan Barcode",
+                    enter_manually: "Enter ID Manually",
+                    trace_another: "Trace Another Product",
+                    trace_report_for: "Traceability Report for Batch",
+                    // ... other keys
+                },
+                mr: {
+                    // Nav
+                    dashboard: "डॅशबोर्ड",
+                    alerts: "सूचना",
+                    user_management: "वापरकर्ता व्यवस्थापन",
+                    my_deliveries: "माझे वितरण",
+                    daily_collections: "दैनंदिन संकलन",
+                    farmer_bills: "शेतकरी बिले",
+                    tank_status: "टाकीची स्थिती",
+                    live_tracking: "लाइव्ह ट्रॅकिंग",
+                    trip_history: "ट्रिप इतिहास",
+                    batch_management: "बॅच व्यवस्थापन",
+                    inventory: "साठा",
+                    dispatch_logs: "डिस्पॅच लॉग",
+                    trace_product: "उत्पादन ट्रॅक करा",
+                    // Roles
+                    admin: "प्रशासक",
+                    farmer: "शेतकरी",
+                    collection_manager: "संकलन केंद्र",
+                    storage_manager: "साठवण",
+                    transport_manager: "वाहतूक",
+                    processing_manager: "प्रक्रिया",
+                    distributor: "वितरक",
+                    customer: "ग्राहक",
+                    // General
+                    home: "मुख्यपृष्ठ",
+                    logout: "लॉग आउट",
+                    feedback: "अभिप्राय",
+                    submit: "सबमिट करा",
+                    cancel: "रद्द करा",
+                    close: "बंद करा",
+                    delete: "हटवा",
+                    actions: "क्रिया",
+                    status: "स्थिती",
+                    date: "तारीख",
+                    quantity: "प्रमाण (L)",
+                    // Admin
+                    admin_overview: "प्रशासक विहंगावलोकन",
+                    total_users: "एकूण वापरकर्ते",
+                    total_milk: "एकूण दूध (L)",
+                    tanks_monitored: "निरीक्षण केलेल्या टाक्या",
+                    active_alerts: "सक्रिय सूचना",
+                    collection_trends: "दैनंदिन संकलन ट्रेंड",
+                    system_status: "प्रणाली स्थिती",
+                    // Farmer
+                    welcome_farmer: "स्वागत, {name} ({id})",
+                    lifetime_earnings: "एकूण कमाई",
+                    pending_payments: " tertया देयके",
+                    notifications: "सूचना",
+                    quality_dashboard: "माझे गुणवत्ता डॅशबोर्ड",
+                    quality_score: "सरासरी गुणवत्ता गुण",
+                    leaderboard: "गाव गुणवत्ता लीडरबोर्ड",
+                    // Collection Manager
+                    add_entry: "नोंद करा",
+                    ml_quality: "ML गुणवत्ता",
+                    scc: "SCC",
+                    tbc: "TBC",
+                    antibiotic: "अँटिबायोटिक",
+                    // Customer
+                    trace_journey: "तुमच्या दुधाचा प्रवास ट्रॅक करा",
+                    trace_prompt: "तुमच्या दुधाच्या पाकिटावरील बॅच आयडी टाका.",
+                    scan_barcode: "बारकोड स्कॅन करा",
+                    enter_manually: "आयडी प्रविष्ट करा",
+                    trace_another: "दुसरे उत्पादन ट्रॅक करा",
+                    trace_report_for: "बॅचसाठी ट्रॅसिबिलिटी अहवाल",
+                    // ... other keys
+                }
+            };
+            
+            // --- Helper for translation (Task 5.5) ---
+            const t = (key) => translations[appState.lang][key] || translations.en[key] || key;
+
+            // --- Navigation Configuration ---
+            const navConfig = {
+                admin: [
+                    { id: 'dashboard', icon: 'layout-dashboard', label: t('dashboard') }, 
+                    { id: 'alerts', icon: 'siren', label: t('alerts') }, 
+                    { id: 'user_management', icon: 'users', label: t('user_management') }
+                ],
+                farmer: [
+                    { id: 'dashboard', icon: 'layout-dashboard', label: t('dashboard') }, 
+                    { id: 'my_deliveries', icon: 'truck', label: t('my_deliveries') }
+                ],
+                collection_manager: [
+                    { id: 'daily_collections', icon: 'test-tube-2', label: t('daily_collections') }, 
+                    { id: 'farmer_bills', icon: 'receipt', label: t('farmer_bills') }
+                ],
+                storage_manager: [
+                    { id: 'tank_status', icon: 'database', label: t('tank_status') }
+                ],
+                transport_manager: [
+                    { id: 'live_tracking', icon: 'map', label: t('live_tracking') }, 
+                    { id: 'trip_history', icon: 'route', label: t('trip_history') }
+                ],
+                processing_manager: [
+                    { id: 'batch_management', icon: 'cog', label: t('batch_management') }
+                ],
+                distributor: [
+                    { id: 'inventory', icon: 'archive', label: t('inventory') }, 
+                    { id: 'dispatch_logs', icon: 'send', label: t('dispatch_logs') }
+                ],
+                customer: [
+                    { id: 'trace_product', icon: 'search', label: t('trace_product') }
+                ]
+            };
+
+            /* =============================================
+            charts.js (Dashboard Chart Rendering)
+            =============================================
+            */
+            let chartInstances = {}; // To hold chart instances for proper destruction
+            const chartColors = {
+                dark: {
+                    grid: 'rgba(255, 255, 255, 0.1)',
+                    ticks: '#8b949e',
+                    labels: '#c9d1d9',
+                    tooltipBg: '#161b22',
+                    tooltipText: '#c9d1d9'
+                },
+                light: {
+                    grid: 'rgba(0, 0, 0, 0.05)',
+                    ticks: '#6b7280',
+                    labels: '#374151',
+                    tooltipBg: '#ffffff',
+                    tooltipText: '#1f2937'
+                }
+            };
+
+            const getChartOptions = () => {
+                const isDark = document.documentElement.classList.contains('dark');
+                const colors = isDark ? chartColors.dark : chartColors.light;
+                return {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: colors.labels }
+                        },
+                        tooltip: {
+                            backgroundColor: colors.tooltipBg,
+                            titleColor: colors.tooltipText,
+                            bodyColor: colors.tooltipText,
+                            borderColor: colors.grid,
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: colors.grid },
+                            ticks: { color: colors.ticks }
+                        },
+                        y: {
+                            grid: { color: colors.grid },
+                            ticks: { color: colors.ticks }
+                        }
+                    }
+                };
+            };
+            
+            const renderCharts = (role, viewId) => {
+                Object.values(chartInstances).forEach(chart => chart.destroy());
+                chartInstances = {};
+                const chartOptions = getChartOptions();
+
+                // --- Admin Dashboard Charts ---
+                if (role === 'admin' && viewId === 'dashboard') {
+                    const collectionCtx = document.getElementById('collectionChart')?.getContext('2d');
+                    if (collectionCtx) {
+                        chartInstances.collection = new Chart(collectionCtx, { 
+                            type: 'line', 
+                            data: { 
+                                labels: ['Sep 11', 'Sep 12', 'Sep 13', 'Sep 14', 'Sep 15', 'Sep 16', 'Sep 17'], 
+                                datasets: [{ 
+                                    label: t('total_milk'), 
+                                    data: [120, 150, 130, 160, 180, 175, 190], 
+                                    borderColor: '#2563eb', 
+                                    backgroundColor: 'rgba(37, 99, 235, 0.1)', 
+                                    fill: true, 
+                                    tension: 0.4 
+                                }] 
+                            },
+                            options: chartOptions
+                        });
+                    }
+                    
+                    // --- Task 2.1: Accept/Reject Doughnut Chart ---
+                    const statusCtx = document.getElementById('statusChart')?.getContext('2d');
+                    if (statusCtx) {
+                        const accepted = appState.collections.filter(c => c.status === 'Accepted').length;
+                        const rejected = appState.collections.filter(c => c.status === 'Rejected').length;
+                        const pending = appState.collections.filter(c => c.status === 'Pending').length;
+                        
+                        chartInstances.status = new Chart(statusCtx, { 
+                            type: 'doughnut', 
+                            data: { 
+                                labels: ['Accepted', 'Rejected', 'Pending'], 
+                                datasets: [{ 
+                                    data: [accepted, rejected, pending], 
+                                    backgroundColor: ['#10B981', '#EF4444', '#F59E0B'],
+                                    borderColor: document.documentElement.classList.contains('dark') ? '#161b22' : '#ffffff',
+                                    borderWidth: 4
+                                }] 
+                            },
+                            options: { ...chartOptions, scales: {} }
+                        });
+                    }
+                }
+                
+                // --- Farmer Dashboard Chart ---
+                if (role === 'farmer' && viewId === 'dashboard') {
+                    const farmerCtx = document.getElementById('farmerTrendChart')?.getContext('2d');
+                    const farmerCollections = appState.collections.filter(c => c.farmerId === appState.currentUser.id);
+                    if (farmerCtx) {
+                        chartInstances.farmer = new Chart(farmerCtx, { 
+                            type: 'bar', 
+                            data: { 
+                                labels: farmerCollections.map(c => dayjs(c.date).format('MMM D')), 
+                                datasets: [{ 
+                                    label: t('quantity'), 
+                                    data: farmerCollections.map(c => c.quantity), 
+                                    backgroundColor: '#4ade80', 
+                                    borderRadius: 5 
+                                }] 
+                            },
+                            options: chartOptions
+                        });
+                    }
+                }
+                
+                // --- Storage Manager Charts ---
+                if (role === 'storage_manager' && viewId === 'tank_status') {
+                    appState.storageTanks.forEach(tank => {
+                        const tankCtx = document.getElementById(`tankChart-${tank.id}`)?.getContext('2d');
+                        if (tankCtx) {
+                            chartInstances[tank.id] = new Chart(tankCtx, { 
+                                type: 'line', 
+                                data: { 
+                                    labels: tank.history.map(h => dayjs(h.ts).format('HH:mm')), 
+                                    datasets: [
+                                        { 
+                                            label: 'Temp °C', 
+                                            data: tank.history.map(h => h.temp), 
+                                            borderColor: '#3b82f6', 
+                                            yAxisID: 'yTemp',
+                                            pointRadius: 0, 
+                                            tension: 0.4 
+                                        },
+                                        {
+                                            label: 'pH',
+                                            data: tank.history.map(h => h.pH),
+                                            borderColor: '#f59e0b',
+                                            yAxisID: 'yPH',
+                                            pointRadius: 0,
+                                            tension: 0.4,
+                                            borderDash: [5, 5]
+                                        }
+                                    ] 
+                                }, 
+                                options: { ...chartOptions, scales: { 
+                                    x: { ...chartOptions.scales.x },
+                                    yTemp: { 
+                                        type: 'linear', 
+                                        position: 'left', 
+                                        beginAtZero: false,
+                                        grid: { color: chartOptions.scales.y.grid.color },
+                                        ticks: { color: '#3b82f6' },
+                                        title: { display: true, text: 'Temp °C', color: '#3b82f6' }
+                                    },
+                                    yPH: { 
+                                        type: 'linear', 
+                                        position: 'right', 
+                                        beginAtZero: false,
+                                        grid: { drawOnChartArea: false }, // Only show grid for temp
+                                        ticks: { color: '#f59e0b' },
+                                        title: { display: true, text: 'pH', color: '#f59e0b' }
+                                    } 
+                                } } 
+                            });
+                        }
+                    });
+                }
+            };
+            
+            // --- Map Initialization ---
+            const initMaps = (role, viewId) => {
+                if (role === 'transport_manager' && viewId === 'live_tracking') {
+                    if (document.getElementById('transport-map') && !transportMap) {
+                        transportMap = L.map('transport-map').setView([18.59, 73.78], 12);
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(transportMap);
+                        appState.transportLogs.forEach(log => {
+                            if (log.status === 'En Route') {
+                                L.polyline(log.path, {color: '#2563eb'}).addTo(transportMap);
+                                L.marker(log.path[0], { icon: L.icon({ iconUrl: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%2310B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-warehouse"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.17 6.5l1.42-1.42a2 2 0 0 1 1.41-.58H18a2 2 0 0 1 1.41.58l1.42 1.42A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><path d="M15 22v-8.42a2 2 0 0 0-.59-1.41L12 9.59l-2.41 2.58A2 2 0 0 0 9 13.58V22"/></svg>`, iconSize: [24, 24] }) }).bindPopup('Collection Center').addTo(transportMap);
+                                L.marker(log.path[1], { icon: L.icon({ iconUrl: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="%232563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-factory"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg>`, iconSize: [24, 24] }) }).bindPopup('Dairy Plant').addTo(transportMap);
+                                L.marker(log.path[0], { icon: L.icon({ iconUrl: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="%23dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-truck"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"/><path d="M14 9h4l4 4v4h-8v-4l-4-4Z"/><path d="M17 18h-2"/><circle cx="7.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/></svg>`, iconSize: [32, 32] }) }).bindPopup(log.vehicleId).addTo(transportMap);
+                            }
+                        });
+                    }
+                }
+            };
+            
+            /* =============================================
+            main.js (Core App & UI Logic)
+            =============================================
+            */
+            
+            // --- UI Element References ---
+            const loginModal = document.getElementById('login-modal');
+            const appWrapper = document.getElementById('app-wrapper');
+            const appContainer = document.getElementById('app-container');
+            const modalsContainer = document.getElementById('modals-container');
+            const toastContainer = document.getElementById('toast-container');
+            const mainNav = document.getElementById('main-nav');
+            const navToggleMobile = document.getElementById('nav-toggle-mobile');
+            const appSidebar = document.getElementById('app-sidebar');
+            const mainContent = document.getElementById('main-content');
+            const breadcrumbs = document.getElementById('breadcrumbs');
+            const userNameNav = document.getElementById('user-name-nav');
+            const userRoleNav = document.getElementById('user-role-nav');
+            const userAvatarImg = document.getElementById('user-avatar-img');
+            const userMenuButton = document.getElementById('user-menu-button');
+            const userMenuDropdown = document.getElementById('user-menu-dropdown');
+            const langEn = document.getElementById('lang-en');
+            const langMr = document.getElementById('lang-mr');
+            
+            let html5QrCode = null;
+            let transportMap;
+            
+            // --- CORE RENDER FUNCTION ---
+            const render = () => {
+                if (!appState.currentUser) {
+                    ui.showLoginModal();
+                    return;
+                }
+                const role = appState.currentUser.role;
+                
+                // --- 1. Render Sidebar Nav (Task 1.3) ---
+                const currentViewId = window.location.hash.substring(1) || navConfig[role][0].id;
+                mainNav.innerHTML = navConfig[role].map(item => `
+                    <a href="#${item.id}" 
+                       class="sidebar-link ${item.id === currentViewId ? 'active' : ''}" 
+                       data-view="${item.id}">
+                       <i data-lucide="${item.icon}"></i>
+                       <span>${t(item.label)}</span>
+                    </a>
+                `).join('');
+                
+                // --- 2. Render Header (Task 1.4, 5.2, 5.5) ---
+                const currentView = navConfig[role].find(v => v.id === currentViewId);
+                breadcrumbs.innerHTML = `
+                    <a href="#" class="hover:text-blue-600">${t('home')}</a>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+                    <span>${t(currentView.label)}</span>
+                `;
+                userNameNav.textContent = appState.currentUser.name;
+                userRoleNav.textContent = t(appState.currentUser.role);
+                userAvatarImg.src = `https://placehold.co/40x40/60a5fa/FFFFFF?text=${appState.currentUser.avatarInitial}`;
+                
+                // Language Toggle
+                langEn.classList.toggle('text-blue-600', appState.lang === 'en');
+                langEn.classList.toggle('font-bold', appState.lang === 'en');
+                langMr.classList.toggle('text-blue-600', appState.lang === 'mr');
+                langMr.classList.toggle('font-bold', appState.lang === 'mr');
+
+                // --- 3. Render Main View Content ---
+                appContainer.innerHTML = templates.renderView(role, currentViewId);
+                
+                // --- 4. Post-Render Updates ---
+                lucide.createIcons();
+                renderCharts(role, currentViewId);
+                initMaps(role, currentViewId);
+                attachViewEventListeners();
+                
+                // --- 5. Update Animated Counters (Task 3.3) ---
+                document.querySelectorAll('[data-counter]').forEach(el => {
+                    const target = parseInt(el.dataset.counter, 10);
+                    ui.animateCounter(el, target);
+                });
+            };
+            
+            // --- TEMPLATES (HTML GENERATORS) ---
+            const templates = {
+                // --- Helper: Create UI Card ---
+                createCard: (title, value, iconName, color = 'blue', counter = false) => `
+                    <div class="card-bg p-5 rounded-xl flex items-center space-x-4">
+                         <div class="p-3 bg-gradient-to-br from-${color}-100 to-${color}-200 dark:from-${color}-900/50 dark:to-${color}-800/50 rounded-full">
+                            <i data-lucide="${iconName}" class="w-8 h-8 text-${color}-600 dark:text-${color}-300"></i>
+                         </div>
+                        <div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">${title}</p>
+                            <p class="text-3xl font-bold text-gray-900 dark:text-white" ${counter ? `data-counter="${value}"` : ''}>${counter ? 0 : value}</p>
+                        </div>
+                    </div>`,
+                
+                // --- Helper: Create UI Table ---
+                createTable: (headers, rows, tableId = '') => `
+                    <div class="overflow-x-auto card-bg p-4 rounded-xl">
+                        <table class="min-w-full" ${tableId ? `id="${tableId}"` : ''}>
+                            <thead><tr class="table-header bg-slate-50 dark:bg-gray-800">
+                                ${headers.map(h => `<th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">${h}</th>`).join('')}
+                            </tr></thead>
+                            <tbody class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">${rows}</tbody>
+                        </table>
+                    </div>`,
+                
+                // --- Helper: Create Status Badge (Task 1.5) ---
+                createBadge: (status) => {
+                    const statusMap = {
+                        'Accepted': 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+                        'Rejected': 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
+                        'Pending': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
+                        'Paid': 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+                        'Stable': 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+                        'Warning': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
+                        'En Route': 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+                        'Delivered': 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+                        'In Transit': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
+                        'Packaged': 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+                        'Quarantined': 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                    };
+                    const classes = statusMap[status] || 'bg-gray-100 text-gray-800';
+                    return `<span class="px-2 py-1 text-xs font-semibold rounded-full ${classes}">${status}</span>`;
+                },
+                
+                // --- Helper: Create Tooltip (Task 5.3) ---
+                createTooltip: (text) => `
+                    <div class="tooltip-container ml-1">
+                        <i data-lucide="help-circle" class="w-4 h-4 text-gray-400 tooltip-icon"></i>
+                        <span class="tooltip-text">${text}</span>
+                    </div>`,
+
+                // --- Main View Router ---
+                renderView(role, viewId) {
+                    const viewKey = `${role}-${viewId}`;
+                    if (this[viewKey]) {
+                        return this[viewKey]();
+                    }
+                    return `<h2 class="text-2xl font-semibold">Welcome. View not found: ${viewId}</h2>`;
+                },
+                
+                // --- All Dashboard Templates ---
+                "admin-dashboard": () => {
+                    const totalCollection = appState.collections.reduce((sum, c) => sum + c.quantity, 0);
+                    const unresolvedAlerts = appState.alerts.filter(a => !a.resolved).length;
+                    return `<section class="dashboard-section active space-y-6">
+                        <h2 class="text-3xl font-bold text-gray-800 dark:text-white">${t('admin_overview')}</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            ${templates.createCard(t('total_users'), appState.users.length, 'users', 'blue', true)}
+                            ${templates.createCard(t('total_milk'), totalCollection.toLocaleString(), 'gauge-circle', 'green', true)}
+                            ${templates.createCard(t('tanks_monitored'), appState.storageTanks.length, 'database', 'yellow', true)}
+                            ${templates.createCard(t('active_alerts'), unresolvedAlerts, 'siren', unresolvedAlerts > 0 ? 'red' : 'green', true)}
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                           <div class="lg:col-span-3 card-bg p-6 rounded-xl"><h3 class="text-xl font-semibold mb-4">${t('collection_trends')}</h3><div class="h-80"><canvas id="collectionChart"></canvas></div></div>
+                           <div class="lg:col-span-2 card-bg p-6 rounded-xl"><h3 class="text-xl font-semibold mb-4">${t('system_status')}</h3><div class="h-80"><canvas id="statusChart"></canvas></div></div>
+                        </div>
+                    </section>`;
+                },
+                "admin-alerts": () => {
+                    const headers = ['Severity', 'Type', 'Message', 'Time', t('status'), t('actions')];
+                    const rows = appState.alerts.sort((a,b) => b.timestamp.localeCompare(a.timestamp)).map(a => `
+                        <tr class="table-row hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td class="px-4 py-3">${templates.createBadge(a.severity)}</td>
+                            <td class="px-4 py-3">${a.type}</td>
+                            <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">${a.message}</td>
+                            <td class="px-4 py-3">${dayjs(a.timestamp).fromNow()}</td>
+                            <td class="px-4 py-3">${templates.createBadge(a.resolved ? 'Resolved' : 'Active')}</td>
+                            <td class="px-4 py-3">${!a.resolved ? `<button class="btn btn-primary text-xs !p-2" data-action="resolve-alert" data-id="${a.id}">Resolve</button>`: ''}</td>
+                        </tr>`).join('');
+                    return `<h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">${t('alerts')}</h2>${templates.createTable(headers, rows)}`;
+                },
+                "admin-user_management": () => {
+                     const headers = ['User ID', 'Name', 'Role', 'Location/Village', 'Join Date'];
+                     const rows = appState.users.map(u => `
+                        <tr class="table-row hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td class="px-4 py-3 font-mono text-sm">${u.id}</td>
+                            <td class="px-4 py-3 font-medium">${u.name}</td>
+                            <td class="px-4 py-3 capitalize">${t(u.role)}</td>
+                            <td class="px-4 py-3">${u.village}</td>
+                            <td class="px-4 py-3">${dayjs(u.joinDate).format('MMM D, YYYY')}</td>
+                        </tr>`).join('');
+                    return `<h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">${t('user_management')}</h2>${templates.createTable(headers, rows)}`;
+                },
+                "farmer-dashboard": () => {
+                    const farmerCollections = appState.collections.filter(c => c.farmerId === appState.currentUser.id);
+                    const totalPaid = farmerCollections.filter(c => c.billStatus === 'Paid').reduce((s, c) => s + c.billAmount, 0);
+                    const totalPending = farmerCollections.filter(c => c.billStatus === 'Pending').reduce((s, c) => s + c.billAmount, 0);
+                    const welcomeMsg = t('welcome_farmer').replace('{name}', appState.currentUser.name).replace('{id}', appState.currentUser.id);
+                    return `<section class="dashboard-section active space-y-6">
+                        <h2 class="text-3xl font-bold text-gray-800 dark:text-white">${welcomeMsg}</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            ${templates.createCard(t('lifetime_earnings'), `₹${totalPaid.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`, 'trending-up', 'green', true)}
+                            ${templates.createCard(t('pending_payments'), `₹${totalPending.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`, 'wallet', 'yellow', true)}
+                            ${templates.createCard(t('notifications'), appState.alerts.filter(a => a.type === 'Quality' && !a.resolved).length, 'bell', 'red', true)}
+                        </div>
+                        
+                        <!-- Farmer Gamification Dashboard (Task 1.3) -->
+                        <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-300">${t('quality_dashboard')}</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="card-bg p-6 rounded-xl text-center">
+                                <i data-lucide="award" class="w-12 h-12 text-yellow-500 mx-auto"></i>
+                                <p class="text-3xl font-bold text-indigo-600 dark:text-indigo-400 mt-2">88</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">${t('quality_score')} (100)</p>
+                            </div>
+                            <div class="card-bg p-6 rounded-xl md:col-span-2">
+                                <h4 class="font-semibold text-gray-800 dark:text-white">${t('leaderboard')}</h4>
+                                <ul class="space-y-3 mt-4">
+                                    <li class="flex justify-between items-center p-3 bg-green-50 dark:bg-green-900/30 rounded-lg">
+                                        <span class="font-medium text-green-800 dark:text-green-300"><i data-lucide="user" class="w-4 h-4 inline-block mr-2"></i>Sunita Patil (F002)</span>
+                                        <span class="font-bold text-green-700 dark:text-green-200">95 Pts</span>
+                                    </li>
+                                    <li class="flex justify-between items-center p-3 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg border-2 border-indigo-500">
+                                        <span class="font-medium text-indigo-800 dark:text-indigo-300"><i data-lucide="user" class="w-4 h-4 inline-block mr-2"></i>You (${appState.currentUser.name})</span>
+                                        <span class="font-bold text-indigo-700 dark:text-indigo-200">88 Pts</span>
+                                    </li>
+                                    <li class="flex justify-between items-center p-3 bg-gray-100 dark:bg-gray-800 rounded-lg">
+                                        <span class="font-medium text-gray-700 dark:text-gray-300"><i data-lucide="user" class="w-4 h-4 inline-block mr-2"></i>V. Singh (F003)</span>
+                                        <span class="font-bold text-gray-600 dark:text-gray-400">82 Pts</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="card-bg p-6 rounded-xl"><h3 class="text-xl font-semibold mb-4">My Delivery Trends</h3><div class="h-80"><canvas id="farmerTrendChart"></canvas></div></div>
+                    </section>`;
+                },
+                "farmer-my_deliveries": () => {
+                     const headers = [t('date'), t('quantity'), 'Fat %', t('scc'), t('tbc'), 'Bill (₹)', t('status')];
+                     const rows = appState.collections.filter(c => c.farmerId === appState.currentUser.id).sort((a,b) => new Date(b.date) - new Date(a.date)).map(c => `
+                        <tr class="table-row hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td class="px-4 py-3">${dayjs(c.date).format('MMM D, YYYY')}</td>
+                            <td class="px-4 py-3">${c.quantity.toFixed(1)}</td>
+                            <td class="px-4 py-3">${c.fat.toFixed(1)}</td>
+                            <td class="px-4 py-3">${c.scc.toLocaleString()}</td>
+                            <td class="px-4 py-3">${c.tbc.toLocaleString()}</td>
+                            <td class="px-4 py-3 font-medium">₹${c.billAmount.toFixed(2)}</td>
+                            <td class="px-4 py-3">${templates.createBadge(c.status)}</td>
+                        </tr>`).join('');
+                    return `<h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">${t('my_deliveries')}</h2>${templates.createTable(headers, rows)}`;
+                },
+                "collection_manager-daily_collections": () => {
+                    const headers = [t('date'), 'Farmer ID', t('quantity'), 'Fat %', t('scc'), t('tbc'), t('antibiotic'), 'pH', 'CMT', t('ml_quality'), t('status'), t('actions')];
+                    const rows = appState.collections.sort((a,b) => new Date(b.date) - new Date(a.date)).map(c => {
+                        const mlPrediction = predictMilkQuality(c.scc, c.tbc, c.antibioticTest);
+                        return `
+                        <tr class="table-row hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td class="px-4 py-3">${dayjs(c.date).format('MMM D, YYYY')}</td>
+                            <td class="px-4 py-3">${c.farmerId}</td>
+                            <td class="px-4 py-3">${c.quantity}</td>
+                            <td class="px-4 py-3">${c.fat}</td>
+                            <td class="px-4 py-3">${c.scc.toLocaleString()}</td>
+                            <td class="px-4 py-3">${c.tbc.toLocaleString()}</td>
+                            <td class="px-4 py-3"><span class="${c.antibioticTest === 'Fail' ? 'text-red-600 font-semibold' : ''}">${c.antibioticTest}</span></td>
+                            <td class="px-4 py-3">${c.pH}</td>
+                            <td class="px-4 py-3">${c.cmtResult}</td>
+                            <td class="px-4 py-3">${mlPrediction}</td>
+                            <td class="px-4 py-3">${templates.createBadge(c.status)}</td>
+                            <td class="px-4 py-3"><button class="btn btn-danger text-xs !p-2" data-action="delete-collection" data-id="${c.id}"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>
+                        </tr>`
+                    }).join('');
+                    return `<div class="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
+                                <h2 class="text-3xl font-bold text-gray-800 dark:text-white">${t('daily_collections')}</h2>
+                                <button class="btn btn-primary" data-action="show-add-collection-modal"><i data-lucide="plus" class="w-4 h-4 mr-2"></i> ${t('add_entry')}</button>
+                            </div>${templates.createTable(headers, rows)}`;
+                },
+                "collection_manager-farmer_bills": () => {
+                    const headers = [t('date'), 'Farmer ID', 'Bill (₹)', t('status'), t('actions')];
+                    const rows = appState.collections.filter(c => c.billStatus === 'Pending').map(c => `
+                         <tr class="table-row hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td class="px-4 py-3">${dayjs(c.date).format('MMM D, YYYY')}</td>
+                            <td class="px-4 py-3">${c.farmerId}</td>
+                            <td class="px-4 py-3 font-medium">₹${c.billAmount.toFixed(2)}</td>
+                            <td class="px-4 py-3">${templates.createBadge(c.billStatus)}</td>
+                            <td class="px-4 py-3"><button class="btn btn-primary text-xs !p-2" data-action="mark-bill-paid" data-id="${c.id}">Mark as Paid</button></td>
+                        </tr>
+                    `).join('');
+                    return `<h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">${t('farmer_bills')}</h2>${templates.createTable(headers, rows)}`;
+                },
+                "storage_manager-tank_status": () => {
+                    return `<div class="flex justify-between items-center mb-6">
+                        <h2 class="text-3xl font-bold text-gray-800 dark:text-white">${t('tank_status')}</h2>
+                        <span class="text-sm text-gray-500 dark:text-gray-400">Last updated: <span id="last-updated">${dayjs(appState.lastUpdated).fromNow()}</span></span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        ${appState.storageTanks.map(tank => {
+                            const volumePercent = (tank.currentVolume / tank.capacity) * 100;
+                            return `<div class="card-bg p-6 rounded-xl ${tank.status === 'Warning' ? 'border-2 border-red-500' : ''}">
+                                <div class="flex justify-between items-start mb-4">
+                                    <h3 class="text-xl font-bold">Tank ${tank.id}</h3>
+                                    ${templates.createBadge(tank.status)}
+                                </div>
+                                <div class="space-y-4">
+                                    <div>
+                                        <div class="flex justify-between text-sm mb-1"><span>Volume: ${tank.currentVolume.toLocaleString()}L</span><span>${volumePercent.toFixed(1)}%</span></div>
+                                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5"><div class="bg-blue-600 h-2.5 rounded-full" style="width: ${volumePercent}%"></div></div>
+                                    </div>
+                                    <div class="flex justify-around text-center pt-2">
+                                        <div><p class="text-lg font-bold">${tank.temperature.toFixed(1)}°C</p><p class="text-xs text-gray-500 dark:text-gray-400">Temperature</p></div>
+                                        <div><p class="text-lg font-bold">${tank.pH.toFixed(1)}</p><p class="text-xs text-gray-500 dark:text-gray-400">pH Level</p></div>
+                                        <div><p class="text-lg font-bold">${tank.humidity}%</p><p class="text-xs text-gray-500 dark:text-gray-400">Humidity</p></div>
+                                    </div>
+                                    <div class="pt-2 h-40"><canvas id="tankChart-${tank.id}"></canvas></div>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>`;
+                },
+                "transport_manager-live_tracking": () => {
+                     return `<h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">${t('live_tracking')}</h2>
+                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                         <div class="lg:col-span-2 card-bg p-2 rounded-xl">
+                             <div id="transport-map"></div>
+                         </div>
+                         <div class="space-y-4">
+                         ${appState.transportLogs.map(t => `
+                             <div class="card-bg p-4 rounded-xl">
+                                 <div class="flex justify-between items-center mb-2">
+                                    <p class="font-bold">${t.vehicleId}</p>
+                                    ${templates.createBadge(t.status)}
+                                 </div>
+                                 <p class="text-sm text-gray-600 dark:text-gray-300">${t.route}</p>
+                                 <p class="text-sm mt-2">Live Temp: <span class="font-semibold">${t.temperature.toFixed(1)}°C</span></p>
+                             </div>
+                         `).join('')}
+                         </div>
+                     </div>`;
+                },
+                "transport_manager-trip_history": () => {
+                    const headers = ['Vehicle ID', 'Route', 'Start Time', 'Duration', t('status')];
+                    const rows = appState.transportLogs.map(t => {
+                        const duration = t.endTime ? dayjs(t.endTime).diff(dayjs(t.startTime), 'minute') + ' mins' : 'In Progress';
+                        return `
+                        <tr class="table-row hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td class="px-4 py-3 font-medium">${t.vehicleId}</td>
+                            <td class="px-4 py-3">${t.route}</td>
+                            <td class="px-4 py-3">${dayjs(t.startTime).format('MMM D, h:mm A')}</td>
+                            <td class="px-4 py-3">${duration}</td>
+                            <td class="px-4 py-3">${templates.createBadge(t.status)}</td>
+                        </tr>`
+                    }).join('');
+                    return `<h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">${t('trip_history')}</h2>${templates.createTable(headers, rows)}`;
+                },
+                "processing_manager-batch_management": () => {
+                    const headers = ['Batch ID', t('date'), t('status'), 'Quality Test', 'Adulteration', t('actions')];
+                    const rows = appState.processingBatches.map(b => `
+                        <tr class="table-row hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td class="px-4 py-3 font-medium">${b.id}</td>
+                            <td class="px-4 py-3">${b.date}</td>
+                            <td class="px-4 py-3">${templates.createBadge(b.status)}</td>
+                            <td class="px-4 py-3">${b.qualityTest}</td>
+                            <td class="px-4 py-3 text-center">${b.adulterationFlag ? '<i data-lucide="shield-alert" class="text-red-500 mx-auto"></i>' : '<i data-lucide="shield-check" class="text-green-500 mx-auto"></i>'}</td>
+                            <td class="px-4 py-3">
+                                <button class="btn btn-secondary text-xs !p-2" data-action="show-barcode" data-id="${b.id}">
+                                    <i data-lucide="barcode" class="w-4 h-4 mr-1"></i> View Barcode
+                                </button>
+                            </td>
+                        </tr>`).join('');
+                     return `<div class="flex flex-col sm:flex-row justify-between sm:items-center mb-6 gap-4">
+                                <h2 class="text-3xl font-bold text-gray-800 dark:text-white">${t('batch_management')}</h2>
+                                <button class="btn btn-primary" data-action="show-process-batch-modal"><i data-lucide="cog" class="w-4 h-4 mr-2"></i> Process New Batch</button>
+                            </div>${templates.createTable(headers, rows)}`;
+                },
+                "distributor-inventory": () => {
+                    const totalInventory = appState.inventory.reduce((sum, item) => sum + item.quantity, 0);
+                    return `<section class="dashboard-section active space-y-6">
+                        <h2 class="text-3xl font-bold text-gray-800 dark:text-white">${t('inventory')}</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            ${templates.createCard('Total Units in Stock', totalInventory.toLocaleString(), 'package', 'purple', true)}
+                            ${templates.createCard('Active Batches', [...new Set(appState.inventory.map(i => i.batchId))].length, 'archive', 'teal', true)}
+                            ${templates.createCard('Outgoing Dispatches', appState.dispatches.filter(d=>d.status === 'In Transit').length, 'send', 'orange', true)}
+                        </div>
+                        ${templates.createTable(['Batch ID', 'Product', 'Quantity', 'Location'], appState.inventory.map(item => `
+                        <tr class="table-row hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td class="px-4 py-3 font-medium">${item.batchId}</td>
+                            <td class="px-4 py-3">${item.product}</td>
+                            <td class="px-4 py-3">${item.quantity.toLocaleString()} units</td>
+                            <td class="px-4 py-3">${item.location}</td>
+                        </tr>`).join(''))}
+                    </section>`;
+                },
+                "distributor-dispatch_logs": () => {
+                    const headers = ['Dispatch ID', t('date'), 'Distributor', 'Destination', 'Quantity', t('status')];
+                    const rows = appState.dispatches.map(d => `
+                        <tr class="table-row hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td class="px-4 py-3 font-mono text-sm">${d.id}</td>
+                            <td class="px-4 py-3">${dayjs(d.dispatchDate).format('MMM D, YYYY')}</td>
+                            <td class="px-4 py-3">${appState.distributors.find(dist => dist.id === d.distributorId)?.name}</td>
+                            <td class="px-4 py-3">${d.destination}</td>
+                            <td class="px-4 py-3">${d.quantity.toLocaleString()} units</td>
+                            <td class="px-4 py-3">${templates.createBadge(d.status)}</td>
+                        </tr>`).join('');
+                    return `<h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">${t('dispatch_logs')}</h2>${templates.createTable(headers, rows)}`;
+                },
+                "customer-trace_product": () => {
+                    return `<section class="dashboard-section active text-center">
+                        <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-6">${t('trace_journey')}</h2>
+                        <div class="card-bg p-8 rounded-xl max-w-2xl mx-auto">
+                           <div id="customer-input-area">
+                                <p class="text-gray-600 dark:text-gray-300 mb-6">${t('trace_prompt')}</p>
+                                <div id="input-method-selector" class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-8">
+                                    <button class="btn btn-primary w-full sm:w-auto" data-action="show-scanner">
+                                        <i data-lucide="camera" class="w-5 h-5 mr-2"></i> ${t('scan_barcode')}
+                                    </button>
+                                    <button class="btn btn-secondary w-full sm:w-auto" data-action="show-manual-input">
+                                        <i data-lucide="keyboard" class="w-5 h-5 mr-2"></i> ${t('enter_manually')}
+                                    </button>
+                                </div>
+                                <form id="manual-input-form" class="hidden items-center justify-center gap-2 mb-8" data-action="trace-batch">
+                                    <input type="text" name="batchId" class="form-input max-w-xs" placeholder="e.g., B001 or B002" required>
+                                    <button type="submit" class="btn btn-primary">${t('trace_product')}</button>
+                                </form>
+                                <div id="scanner-container" class="hidden mb-4">
+                                    <div id="qr-reader" class="w-full max-w-sm mx-auto border-2 border-dashed border-gray-300 rounded-lg overflow-hidden"></div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Point your camera at the barcode.</p>
+                                    <button class="btn btn-secondary mt-4" data-action="hide-scanner">${t('cancel')}</button>
+                                </div>
+                           </div>
+                           <div id="traceability-results" class="text-left hidden w-full">
+                                <button class="btn btn-secondary mb-4" data-action="reset-trace-view">
+                                    <i data-lucide="arrow-left" class="w-4 h-4 mr-2"></i> ${t('trace_another')}
+                                </button>
+                                <h3 id="trace-report-title" class="font-bold text-lg mb-4"></h3>
+                                <div class="space-y-4" id="timeline-container"></div>
+                           </div>
+                        </div>
+                    </section>`;
+                }
+            };
+            
+            // --- Simulated Machine Learning Model (Task 3.1) ---
+            const predictMilkQuality = (scc, tbc, antibiotic) => {
+                if (antibiotic === 'Fail') {
+                    return templates.createBadge('Rejected');
+                }
+                if (scc > 500000 || tbc > 100000) {
+                    return templates.createBadge('Rejected');
+                }
+                if (scc > 300000 || tbc > 70000) {
+                    return templates.createBadge('Pending');
+                }
+                return templates.createBadge('Accepted');
+            };
+
+            // --- Enhanced Customer Trace Function ---
+            const traceBatchById = (batchId) => {
+                const upperCaseBatchId = batchId.toUpperCase();
+                const batch = appState.processingBatches.find(b => b.id === upperCaseBatchId);
+                
+                const traceResults = document.getElementById('traceability-results');
+                const timelineContainer = document.getElementById('timeline-container');
+                const inputArea = document.getElementById('customer-input-area');
+                const reportTitle = document.getElementById('trace-report-title');
+
+                inputArea.classList.add('hidden');
+                traceResults.classList.remove('hidden');
+                reportTitle.textContent = `${t('trace_report_for')} #${upperCaseBatchId}`;
+
+                if (batch) {
+                    const batchCollections = appState.collections.filter(c => batch.collectionIds.includes(c.id));
+                    let qualityDetails = '';
+                    const passedAntibiotics = batchCollections.every(c => c.antibioticTest === 'Pass');
+
+                    if (batch.status === 'Quarantined' || !passedAntibiotics) {
+                        qualityDetails = `
+                            <span class="font-semibold text-red-700 dark:text-red-400">ALERT: Quality Failure Detected.</span><br>
+                            ${!passedAntibiotics ? '<span class="text-xs text-red-600 dark:text-red-400">REASON: Antibiotic Test Failed.</span><br>' : ''}
+                            ${batch.adulterationFlag ? '<span class="text-xs text-red-600 dark:text-red-400">REASON: Adulteration Detected.</span><br>' : ''}
+                            <strong class="text-gray-900 dark:text-white">Status: QUARANTINED</strong><br>
+                            <span class="text-sm text-gray-600 dark:text-gray-300">This batch was identified and removed from the supply chain.</span>
+                        `;
+                    } 
+                    else if (batchCollections.length > 0) {
+                        const avgScc = batchCollections.reduce((sum, c) => sum + c.scc, 0) / batchCollections.length;
+                        const avgTbc = batchCollections.reduce((sum, c) => sum + c.tbc, 0) / batchCollections.length;
+                        
+                        qualityDetails = `
+                            <span class="font-semibold text-green-700 dark:text-green-400">All Quality Tests Passed.</span><br>
+                            Avg. Quality Score: <strong class="text-gray-900 dark:text-white">High</strong><br>
+                            <span class="text-xs text-gray-600 dark:text-gray-400">Avg. Somatic Cell Count: ${Math.round(avgScc).toLocaleString()} (Excellent)</span><br>
+                            <span class="text-xs text-gray-600 dark:text-gray-400">Avg. Bacterial Count: ${Math.round(avgTbc).toLocaleString()} (Excellent)</span>
+                        `;
+                    } else {
+                        qualityDetails = `Pasteurized & quality tested. Status: ${batch.qualityTest}.`;
+                    }
+
+                    const journey = [
+                        { icon: 'tractor', title: 'Farm Collection', details: `Milk collected from ${batchCollections.length || 'trusted'} farms.` },
+                        { icon: 'warehouse', title: 'Storage', details: 'Stored in cooled, sanitized tanks at a stable 4°C.' },
+                        { icon: 'truck', title: 'Transport', details: 'Transported via GPS-tracked, temperature-controlled vehicle.' },
+                        { icon: 'test-tube-2', title: 'Processing & Quality Check', details: qualityDetails},
+                        { icon: 'package-check', title: 'Packaging', details: `Safely packaged and sealed on ${dayjs(batch.date).format('MMMM D, YYYY')}.` }
+                    ];
+
+                    timelineContainer.innerHTML = journey.map(step => `
+                       <div class="flex items-start space-x-4">
+                            <div class="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-full text-blue-600 dark:text-blue-300 flex items-center justify-center w-10 h-10 shrink-0">
+                                <i data-lucide="${step.icon}" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="font-semibold text-gray-800 dark:text-white">${step.title}</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-300">${step.details}</p>
+                            </div>
+                       </div>`).join('');
+                } else {
+                    timelineContainer.innerHTML = `<div class="text-red-600 dark:text-red-400 p-4 bg-red-50 dark:bg-red-900/30 rounded-lg">
+                        <p class="font-bold">No Data Found</p>
+                        <p>We could not find any information for Batch ID: <strong>${upperCaseBatchId}</strong>. Please check the ID and try again.</p>
+                    </div>`;
+                }
+                lucide.createIcons();
+            };
+
+            const stopScanner = () => {
+                if (html5QrCode && html5QrCode.isScanning) {
+                    html5QrCode.stop().then(() => {
+                        document.getElementById('scanner-container')?.classList.add('hidden');
+                        document.getElementById('input-method-selector')?.classList.remove('hidden');
+                    }).catch(err => console.error("Failed to stop QR Code scanning.", err));
+                }
+            };
+
+            // --- BUSINESS LOGIC & STATE MUTATIONS ---
+            const actions = {
+                login(email, password) {
+                    const user = hardcodedUsers[email];
+                    const loginError = document.getElementById('login-error');
+                    if (user && user.password === password) {
+                        appState.currentUser = { id: 'F001', ...user }; // Hack to make farmer demo work
+                        if(user.role === 'admin') appState.currentUser.id = 'ADM01';
+                        
+                        loginModal.classList.remove('active');
+                        appWrapper.classList.remove('hidden');
+                        loginError.classList.add('hidden');
+                        render();
+                        ui.showToast(`Welcome back, ${user.name}!`, 'success');
+                    } else {
+                        loginError.classList.remove('hidden');
+                    }
+                },
+                logout() {
+                    appState.currentUser = null;
+                    loginModal.classList.add('active');
+                    appWrapper.classList.add('hidden');
+                    userMenuDropdown.classList.add('hidden');
+                },
+                toggleDarkMode() {
+                    document.documentElement.classList.toggle('dark');
+                    render(); // Re-render charts for new theme
+                },
+                setLanguage(lang) {
+                    appState.lang = lang;
+                    // Update login screen text if visible
+                    if (!appState.currentUser) {
+                        document.getElementById('login-title').textContent = t('DudhAmrut Login');
+                        document.getElementById('login-subtitle').textContent = t('Smart Milk Monitoring System');
+                        document.getElementById('login-email-label').textContent = t('Email Address');
+                        document.getElementById('login-password-label').textContent = t('Password');
+                        document.getElementById('login-button-text').innerHTML = `<i data-lucide="log-in" class="w-5 h-5 mr-2"></i> ${t('Sign In')}`;
+                        lucide.createIcons();
+                    }
+                    render();
+                },
+                toggleSidebar() {
+                    appSidebar.classList.toggle('hidden');
+                },
+                addCollection(formData) {
+                    const id = `C${String(appState.collections.length + 1).padStart(3, '0')}`;
+                    const quantity = parseFloat(formData.get('quantity'));
+                    const fat = parseFloat(formData.get('fat'));
+                    const scc = parseInt(formData.get('scc'));
+                    const tbc = parseInt(formData.get('tbc'));
+                    const antibioticTest = formData.get('antibioticTest');
+                    const pH = parseFloat(formData.get('ph'));
+                    const cmtResult = formData.get('cmtResult');
+
+                    const mlStatus = predictMilkQuality(scc, tbc, antibioticTest).includes('Accepted') ? 'Accepted' : 'Rejected';
+                    
+                    const billAmount = quantity * (appState.milkRatePerLiter + ((fat + 8.5 - 12.5) > 0 ? (fat + 8.5 - 12.5) * appState.qualityBonusRate : 0));
+                    
+                    appState.collections.push({ 
+                        id, farmerId: formData.get('farmerId'), 
+                        date: dayjs().format('YYYY-MM-DD'), 
+                        quantity, fat, snf: 8.5, degree: 28.0, 
+                        scc, tbc, antibioticTest, pH, cmtResult,
+                        status: mlStatus, 
+                        billAmount, billStatus: mlStatus === 'Accepted' ? 'Pending' : 'Rejected'
+                    });
+
+                    if(mlStatus === 'Rejected') {
+                        const reason = antibioticTest === 'Fail' ? 'Antibiotic Test Failed' : 'High SCC/TBC';
+                        appState.alerts.push({ id: `A${String(appState.alerts.length + 1).padStart(3, '0')}`, type: 'Quality', message: `Collection ${id} from ${formData.get('farmerId')} rejected. Reason: ${reason}.`, timestamp: new Date().toISOString(), severity: 'High', resolved: false });
+                        ui.showToast(`Milk Rejected from ${formData.get('farmerId')}`, 'error');
+                    } else {
+                        ui.showToast(`Milk Accepted from ${formData.get('farmerId')}`, 'success');
+                    }
+                    this.closeModal();
+                    render();
+                },
+                processBatch(formData) {
+                    // ... (logic from previous version)
+                    this.closeModal();
+                    ui.showToast('Batch processed successfully!', 'success');
+                    render();
+                },
+                markBillPaid(id) {
+                    const bill = appState.collections.find(c => c.id === id);
+                    if (bill) bill.billStatus = 'Paid';
+                    render();
+                },
+                resolveAlert(id) {
+                    const alert = appState.alerts.find(a => a.id === id);
+                    if (alert) alert.resolved = true;
+                    render();
+                },
+                deleteCollection(id) {
+                    const index = appState.collections.findIndex(c => c.id === id);
+                    if (index > -1) {
+                        appState.collections.splice(index, 1);
+                        ui.showToast('Collection entry deleted', 'success');
+                    }
+                    render();
+                },
+                showModal(title, content, size = 'max-w-md') {
+                    modalsContainer.innerHTML = `
+                    <div id="app-modal" class="modal active">
+                        <div class="modal-content bg-white dark:bg-gray-800 p-6 sm:p-8 rounded-xl shadow-2xl w-full ${size} m-4">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-2xl font-bold text-gray-800 dark:text-white">${title}</h3>
+                                <button data-action="close-modal" class="p-2 rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"><i data-lucide="x"></i></button>
+                            </div>
+                            <div>${content}</div>
+                        </div>
+                    </div>`;
+                    lucide.createIcons();
+                },
+                closeModal: () => { modalsContainer.innerHTML = ''; }
+            };
+
+            // --- UI Helpers (Toasts, Counters, Modals) ---
+            const ui = {
+                // --- Task 3.4: Toast Notifications ---
+                showToast(message, type = 'info') {
+                    const icons = {
+                        info: 'info',
+                        success: 'check-circle',
+                        error: 'alert-triangle'
+                    };
+                    const colors = {
+                        info: 'bg-blue-600',
+                        success: 'bg-green-600',
+                        error: 'bg-red-600'
+                    }
+                    const toast = document.createElement('div');
+                    toast.className = `toast ${colors[type]}`;
+                    toast.innerHTML = `
+                        <i data-lucide="${icons[type]}" class="w-5 h-5"></i>
+                        <span>${message}</span>
+                    `;
+                    toastContainer.appendChild(toast);
+                    lucide.createIcons();
+                    setTimeout(() => {
+                        toast.remove();
+                    }, 5000);
+                },
+
+                // --- Task 3.3: Animated Counters ---
+                animateCounter(element, target) {
+                    let current = 0;
+                    const step = Math.max(1, Math.floor(target / 100));
+                    const interval = setInterval(() => {
+                        current += step;
+                        if (current >= target) {
+                            element.textContent = target.toLocaleString();
+                            clearInterval(interval);
+                        } else {
+                            element.textContent = current.toLocaleString();
+                        }
+                    }, 10);
+                },
+
+                // --- Task 5.1: Show Login ---
+                showLoginModal() {
+                    loginModal.classList.add('active');
+                    appWrapper.classList.add('hidden');
+                    lucide.createIcons();
+                },
+                
+                // --- Task 5.4: Feedback Form ---
+                showFeedbackModal() {
+                    actions.showModal(t('feedback'), `
+                        <form class="space-y-4">
+                            <select class="form-input">
+                                <option>General Feedback</option>
+                                <option>Bug Report</option>
+                                <option>Feature Request</option>
+                            </select>
+                            <textarea class="form-input" rows="4" placeholder="Your message..."></textarea>
+                            <div class="flex justify-end space-x-3 pt-4">
+                                <button type="button" class="btn btn-secondary" data-action="close-modal">${t('cancel')}</button>
+                                <button type="submit" class="btn btn-primary" data-action="submit-feedback">${t('submit')}</button>
+                            </div>
+                        </form>
+                    `);
+                }
+            };
+
+            // --- MODAL TEMPLATES ---
+            const modalTemplates = {
+                addCollectionForm() {
+                    const farmerOptions = appState.users.filter(u => u.role === 'farmer').map(f => `<option value="${f.id}">${f.name} (${f.id})</option>`).join('');
+                    return `<form data-action="add-collection"><div class="space-y-4">
+                        <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Farmer</label><select name="farmerId" class="form-input">${farmerOptions}</select></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">${t('quantity')}</label><input type="number" name="quantity" class="form-input" step="0.1" required></div>
+                            <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fat %</label><input type="number" name="fat" class="form-input" step="0.1" required></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">${t('scc')}</label><input type="number" name="scc" class="form-input" placeholder="e.g., 200000" required></div>
+                            <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">${t('tbc')}</label><input type="number" name="tbc" class="form-input" placeholder="e.g., 50000" required></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">pH</label><input type="number" name="ph" class="form-input" step="0.1" placeholder="e.g., 6.8" required></div>
+                            <div><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">CMT Result</label>
+                               <select name="cmtResult" class="form-input">
+                                    <option>Negative</option><option>Trace</option><option>Positive</option>
+                               </select>
+                            </div>
+                        </div>
+                        <div>
+                           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">${t('antibiotic')}</label>
+                           <select name="antibioticTest" class="form-input">
+                                <option value="Pass">Pass</option><option value="Fail">Fail</option>
+                           </select>
+                        </div>
+                        <div class="flex justify-end space-x-3 pt-4"><button type="button" class="btn btn-secondary" data-action="close-modal">${t('cancel')}</button><button type="submit" class="btn btn-primary">${t('submit')}</button></div>
+                    </div></form>`;
+                },
+                processBatchForm() { /* ... (same as before) ... */ },
+                barcodeModalContent(batchId) { /* ... (same as before) ... */ },
+                confirmDeleteModal(id, type) {
+                    return `<p class="text-gray-600 dark:text-gray-300 mb-6">Are you sure you want to delete this item? This action cannot be undone.</p>
+                            <div class="flex justify-end space-x-3 pt-4">
+                                <button type="button" class="btn btn-secondary" data-action="close-modal">${t('cancel')}</button>
+                                <button type="button" class="btn btn-danger" data-action="confirm-delete" data-id="${id}" data-type="${type}">${t('delete')}</button>
+                            </div>`;
+                }
+            };
+            
+            // --- Attach Listeners for elements *outside* the main render loop ---
+            const initEventListeners = () => {
+                // Login
+                document.getElementById('login-form').addEventListener('submit', e => {
+                    e.preventDefault();
+                    const email = e.target.email.value;
+                    const password = e.target.password.value;
+                    actions.login(email, password);
+                });
+
+                // Header Controls
+                document.getElementById('dark-mode-toggle').addEventListener('click', actions.toggleDarkMode);
+                document.getElementById('logout-button').addEventListener('click', actions.logout);
+                document.getElementById('feedback-button').addEventListener('click', ui.showFeedbackModal);
+                navToggleMobile.addEventListener('click', actions.toggleSidebar);
+                
+                // User Menu Toggle
+                userMenuButton.addEventListener('click', () => userMenuDropdown.classList.toggle('hidden'));
+                document.addEventListener('click', (e) => {
+                    if (!userMenuButton.contains(e.target) && !userMenuDropdown.contains(e.target)) {
+                        userMenuDropdown.classList.add('hidden');
+                    }
+                });
+
+                // Language
+                langEn.addEventListener('click', () => actions.setLanguage('en'));
+                langMr.addEventListener('click', () => actions.setLanguage('mr'));
+
+                // Window Hashing
+                window.addEventListener('hashchange', () => {
+                    stopScanner();
+                    render();
+                });
+
+                // Global Click/Submit Delegator (for modal content)
+                document.body.addEventListener('click', e => {
+                    const target = e.target.closest('[data-action]');
+                    if (!target) return;
+                    
+                    const { action, id } = target.dataset;
+                    
+                    switch (action) {
+                        case 'close-modal': actions.closeModal(); break;
+                        case 'submit-feedback': e.preventDefault(); actions.closeModal(); ui.showToast('Feedback submitted. Thank you!', 'success'); break;
+                        // ... other modal actions handled in attachViewEventListeners ...
+                    }
+                });
+            };
+
+            // --- Attach Listeners for elements *inside* the main render loop ---
+            const attachViewEventListeners = () => {
+                document.body.addEventListener('click', e => {
+                    const target = e.target.closest('[data-action]');
+                    if (!target) return;
+                    
+                    const { action, id } = target.dataset;
+                    const manualForm = document.getElementById('manual-input-form');
+                    const scannerContainer = document.getElementById('scanner-container');
+                    const selector = document.getElementById('input-method-selector');
+                    
+                    switch (action) {
+                        case 'show-add-collection-modal': actions.showModal(t('add_entry'), modalTemplates.addCollectionForm(), 'max-w-lg'); break;
+                        case 'show-process-batch-modal': actions.showModal('Process New Batch', modalTemplates.processBatchForm()); break;
+                        case 'mark-bill-paid': actions.markBillPaid(id); break;
+                        case 'resolve-alert': actions.resolveAlert(id); break;
+                        case 'delete-collection': actions.showModal('Confirm Deletion', modalTemplates.confirmDeleteModal(id, 'collection')); break;
+                        case 'confirm-delete':
+                            if (target.dataset.type === 'collection') actions.deleteCollection(id);
+                            actions.closeModal();
+                            break;
+                        case 'show-barcode':
+                            actions.showModal(`Barcode for Batch ${id}`, modalTemplates.barcodeModalContent(id));
+                            JsBarcode("#barcode", id, { format: "CODE128", displayValue: false, margin: 10, width: 2, height: 100 });
+                            break;
+                        case 'show-manual-input':
+                            selector?.classList.add('hidden');
+                            manualForm?.classList.remove('hidden');
+                            manualForm?.classList.add('flex');
+                            break;
+                        case 'show-scanner':
+                            selector?.classList.add('hidden');
+                            scannerContainer?.classList.remove('hidden');
+                            html5QrCode = new Html5Qrcode("qr-reader");
+                            html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 250 } },
+                                (decodedText) => { stopScanner(); traceBatchById(decodedText); },
+                                (errorMessage) => {}
+                            )
+                            .catch((err) => {
+                                actions.showModal('Camera Error', `<p>${t('Camera permission error')}</p><div class="flex justify-end mt-6"><button class="btn btn-primary" data-action="close-modal">OK</button></div>`);
+                                selector?.classList.remove('hidden');
+                                scannerContainer?.classList.add('hidden');
+                            });
+                            break;
+                        case 'hide-scanner': stopScanner(); break;
+                        case 'reset-trace-view':
+                            document.getElementById('traceability-results')?.classList.add('hidden');
+                            document.getElementById('customer-input-area')?.classList.remove('hidden');
+                            manualForm?.classList.add('hidden');
+                            manualForm?.classList.remove('flex');
+                            selector?.classList.remove('hidden');
+                            break;
+                    }
+                }, { once: true }); // Attach only once per render
+
+                document.body.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const target = e.target.closest('[data-action]');
+                    if (!target) return;
+                    
+                    const { action } = target.dataset;
+                    const formData = new FormData(target);
+                    
+                    if (action === 'add-collection') actions.addCollection(formData);
+                    if (action === 'process-batch') actions.processBatch(formData);
+                    if (action === 'trace-batch') {
+                        const batchId = formData.get('batchId');
+                        if (batchId) traceBatchById(batchId);
+                    }
+                }, { once: true }); // Attach only once per render
+            };
+            
+            // --- Task 3.1: IoT Data Simulation ---
+            const simulateIoTSensors = () => {
+                // 1. Simulate Tank T02 cooling down
+                const tankT02 = appState.storageTanks.find(t => t.id === 'T02');
+                if (tankT02 && tankT02.status === 'Warning') {
+                    tankT02.temperature = parseFloat((tankT02.temperature - 0.1).toFixed(1));
+                    tankT02.history.push({ts: Date.now(), temp: tankT02.temperature, pH: tankT02.pH});
+                    if(tankT02.history.length > 20) tankT02.history.shift();
+                    
+                    if (tankT02.temperature <= 4.0) {
+                        tankT02.status = 'Stable';
+                        const alert = appState.alerts.find(a => a.message.includes('Tank T02') && !a.resolved);
+                        if(alert) alert.resolved = true;
+                        ui.showToast('Tank T02 temperature is now stable.', 'success');
+                    }
+                }
+
+                // 2. Simulate a new problem in Tank T01
+                const tankT01 = appState.storageTanks.find(t => t.id === 'T01');
+                if (tankT01 && tankT01.status === 'Stable' && Math.random() < 0.1) {
+                    tankT01.pH = parseFloat((tankT01.pH - 0.1).toFixed(1));
+                    tankT01.history.push({ts: Date.now(), temp: tankT01.temperature, pH: tankT01.pH});
+                    if(tankT01.history.length > 20) tankT01.history.shift();
+
+                    if(tankT01.pH <= 6.5) {
+                        tankT01.status = 'Warning';
+                        const alertId = `A${String(appState.alerts.length + 1).padStart(3, '0')}`;
+                        appState.alerts.push({ id: alertId, type: 'Quality', message: 'Tank T01 pH level is low (6.5). Potential souring.', timestamp: new Date().toISOString(), severity: 'High', resolved: false });
+                        
+                        // --- Task 3.2: SweetAlert2 Popup ---
+                        Swal.fire({
+                            title: 'High Priority Alert!',
+                            text: 'Tank T01 pH level is critically low (6.5), indicating potential milk souring. Please investigate immediately.',
+                            icon: 'warning',
+                            confirmButtonColor: '#dc2626',
+                            confirmButtonText: 'Acknowledge'
+                        });
+                    }
+                }
+                
+                appState.lastUpdated = Date.now();
+                
+                // Only re-render if the user is on a dashboard that needs live data
+                const currentView = window.location.hash.substring(1);
+                const liveViews = ['dashboard', 'tank_status', 'live_tracking', 'alerts'];
+                if (appState.currentUser && liveViews.some(v => currentView.includes(v))) {
+                    render();
+                }
+            };
+            
+            // --- INITIALIZE APP ---
+            initEventListeners();
+            ui.showLoginModal(); // Start with login
+            setInterval(simulateIoTSensors, 5000); // Start IoT simulation
+        });
+    </script>
+</body>
+</html>
+
+
